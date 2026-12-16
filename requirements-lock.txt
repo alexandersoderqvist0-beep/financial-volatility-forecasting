@@ -1,3 +1,14 @@
+# Exact versions of every installed package (direct and indirect dependencies).
+#
+# Role in the project: pyproject.toml lists what the code REQUIRES (minimum
+# versions, e.g. pandas>=2.2). This file records the exact versions the results
+# are PRODUCED with, so anyone (and CI) can recreate the same environment:
+#     pip install -r requirements-lock.txt && pip install -e . --no-deps
+#
+# Regenerate after adding or upgrading a dependency (decision logged in
+# docs/DECISIONS.md first), from the project .venv, and put this header back:
+#     pip freeze --exclude-editable > requirements-lock.txt
+# (--exclude-editable leaves out our own package, which is installed from source.)
 anyio==4.16.0
 appnope==1.0.0
 arch==9.0.0

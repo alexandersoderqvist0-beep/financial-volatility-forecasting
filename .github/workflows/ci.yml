@@ -1,36 +1,62 @@
-# Continuous integration: lint and test on every push to main and on every pull request.
-# Tests never download market data; they use synthetic data only, so CI is deterministic.
+# Continuous integration (CI)
+# ===========================
+# Role in the project: every time code is pushed to main or a pull request is
+# opened/updated, GitHub starts a fresh Linux machine, installs the project
+# exactly as pinned in requirements-lock.txt, and runs the linter and all tests.
+# A pull request is only merged when this check is green, so main always
+# contains code that passes every test (including, later, the truncation test
+# that guards against look-ahead bias).
+#
+# The tests never download market data; they use synthetic data only. That
+# keeps CI fast, deterministic and independent of Yahoo Finance being up.
+
+# Name shown in the "Actions" tab and on the pull request.
 name: CI
 
+# When the workflow runs.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main] # after a merge into main
+  pull_request: # on every pull request (any target branch)
+  # Not "push on every branch": that would run everything twice for each PR
+  # (once for the push, once for the pull request).
 
 jobs:
   test:
+    # A fresh Ubuntu virtual machine, provided by GitHub, for every run.
     runs-on: ubuntu-latest
     steps:
+      # Download the repository's code into the machine.
       - uses: actions/checkout@v4
 
+      # Install Python. 3.12 matches the local .venv so CI tests the same
+      # interpreter version the results are produced with.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12" # same as the local .venv
+          python-version: "3.12"
+          # Cache downloaded packages between runs; the cache is reused as
+          # long as requirements-lock.txt has not changed.
           cache: pip
           cache-dependency-path: requirements-lock.txt
 
-      # Install the exact pinned versions, then our own package without re-resolving dependencies.
+      # 1) Install the exact pinned versions of all dependencies.
+      # 2) Install our own package (volforecast) in editable mode with
+      #    --no-deps, so pip does not re-resolve and change any version.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-lock.txt
           pip install -e . --no-deps
 
+      # Static checks: unused imports, undefined names, likely bugs, etc.
       - name: Lint
         run: ruff check .
 
+      # Fails if any file is not formatted the way `ruff format` would format
+      # it (it only checks; it changes nothing).
       - name: Check formatting
         run: ruff format --check .
 
+      # Run every test in tests/ (configured in pyproject.toml).
       - name: Test
         run: pytest
