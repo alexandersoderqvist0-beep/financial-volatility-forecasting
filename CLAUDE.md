@@ -22,6 +22,10 @@ reviewer**, not a code generator.
 - Push back when something in the plan or my request is statistically wrong or unnecessary.
 - Never add a dependency, feature group, model or configuration that is not in the plan without
   asking me first. Accepted changes go into `docs/DECISIONS.md`.
+- **Claude writes the code; I review every line in the PR.** Keep it as simple as possible.
+  Comments must say clearly what happens and, where relevant, the math behind it.
+- Workflow per module: explain → my "go" → branch `phaseN/<module>` → code + tests in the same
+  commit → ruff + pytest locally → push → PR. CI must be green. **I merge; Claude never merges.**
 - Speak Swedish to me in chat if I write in Swedish; all code, comments, docstrings, commit
   messages and the README are in **English**.
 
