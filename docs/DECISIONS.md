@@ -5,6 +5,7 @@ Format: date · decision · reason · plan section affected.
 
 | Date | Decision | Reason | Section |
 | --- | --- | --- | --- |
+| 2026-12-19 | Quality checks also flag missing values (NaN) in Open/High/Low/Close; threshold 0.25 for \|log return\| stored in config (`quality.max_abs_return`) | Comparisons with NaN are always False, so a missing price would pass every other check and break two returns | §2.2 |
 | 2026-12-16 | Trading calendar: SPY's own dates are the reference; every other ticker's missing/extra dates are reported and resolved explicitly | No new dependency; returns must never silently span two days after the inner join | §2.2 |
 | 2026-12-16 | The EDA notebook is committed with its outputs (figures visible on GitHub) | EDA is part of the documentation; figures must be readable without running the notebook | §5, §11 |
 | 2026-12-16 | Raw data stored as one CSV per ticker | Human-readable; SHA-256 does not depend on the Parquet/pyarrow version. Processed data stays Parquet | §2.2 |
