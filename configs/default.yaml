@@ -14,6 +14,9 @@ data:
   raw_dir: data/raw
   processed_dir: data/processed
 
+quality:
+  max_abs_return: 0.25         # flag daily |log return| above this for manual review
+
 target:
   horizon: 5                   # trading days
   annualization: 252
