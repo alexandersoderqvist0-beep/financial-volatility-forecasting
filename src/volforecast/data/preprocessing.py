@@ -145,3 +145,28 @@ def build_daily_table(
 
     table.index.name = "Date"
     return table
+
+
+def development_period(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Keep only the development period (2010-2019): rows up to split.validation_end.
+
+    The final test period (2020 onwards) must not influence any modelling
+    decision before the preregistration is committed. Analyses such as the EDA
+    therefore call this function right after loading the data, so the cut-off
+    date comes from the config and is never typed by hand.
+
+    Note on the target: compute RV AFTER calling this function. Then
+    RV[t] = r[t+1]**2 + ... + r[t+5]**2 is NaN for the last 5 development
+    days (their future returns were cut away), so no return from the test
+    period can leak in through the target either.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        Table indexed by trading day (e.g. daily.parquet).
+    cfg : dict
+        Configuration from `load_config`; uses cfg["split"]["validation_end"].
+    """
+    end = cfg["split"]["validation_end"]  # "2019-12-31"
+    # .loc[:end] on a DatetimeIndex keeps every row up to AND including `end`.
+    return df.loc[:end]

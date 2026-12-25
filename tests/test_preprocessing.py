@@ -24,6 +24,7 @@ import pytest
 from volforecast.data.preprocessing import (
     build_daily_table,
     calendar_report,
+    development_period,
     log_returns,
 )
 
@@ -126,3 +127,12 @@ def test_parquet_round_trip(tmp_path: Path) -> None:
     # check_freq=False: a "frequency" label on the date index is not stored in
     # Parquet and is irrelevant here; dates and values must be identical.
     pd.testing.assert_frame_equal(pd.read_parquet(path), table, check_freq=False)
+
+
+def test_development_period_stops_at_validation_end() -> None:
+    dates = ["2019-12-30", "2019-12-31", "2020-01-02", "2020-01-03"]
+    df = make_prices(dates, [100, 101, 102, 103])
+    cfg = {"split": {"validation_end": "2019-12-31"}}
+    dev = development_period(df, cfg)
+    # 2019-12-31 itself is kept; nothing from 2020 (the test period) remains.
+    assert list(dev.index) == list(pd.DatetimeIndex(["2019-12-30", "2019-12-31"]))
