@@ -31,7 +31,11 @@ reviewer**, not a code generator.
 
 ## Current status
 
-- Phase: **1 — Data and EDA** (not started)
+- Phase: **2 — Framework** (not started). Phase 1 gate passed 2026-12-25 (tag `phase-1-done`).
+- Already done ahead of plan: `features/targets.py` (RV and annualized vol) with test 10.1,
+  moved to phase 1 for the EDA (see `docs/DECISIONS.md`). Do not re-implement it in phase 2.
+- Data pipeline: `scripts/download_data.py` (frozen raw data, `--force` to replace) →
+  `scripts/preprocess_data.py` → `data/processed/daily.parquet`.
 - Update this line when a phase gate in `docs/PROJECT_PLAN.md` §12 is passed.
 
 ## Non-negotiable methodology rules
