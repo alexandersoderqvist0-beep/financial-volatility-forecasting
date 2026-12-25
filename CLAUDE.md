@@ -36,7 +36,8 @@ reviewer**, not a code generator.
   moved to phase 1 for the EDA (see `docs/DECISIONS.md`). Do not re-implement it in phase 2.
 - Data pipeline: `scripts/download_data.py` (frozen raw data, `--force` to replace) →
   `scripts/preprocess_data.py` → `data/processed/daily.parquet`.
-- Update this line when a phase gate in `docs/PROJECT_PLAN.md` §12 is passed.
+- Update this line when a phase gate in `docs/PROJECT_PLAN.md` §12 is passed, and add that
+  phase's section to `docs/PROGRESS_REPORT.md` (plain-language report for outside readers).
 
 ## Non-negotiable methodology rules
 
