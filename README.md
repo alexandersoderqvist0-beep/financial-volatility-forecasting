@@ -1,6 +1,8 @@
 # Financial Volatility Forecasting
 
-> **Status:** work in progress — Phase 1 (data and exploratory analysis).
+> **Status:** work in progress. Phase 1 (data and exploratory analysis) is complete; Phase 2
+> (evaluation framework) is next. The exploratory analysis of the development period 2010–2019,
+> with figures, is in [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb).
 
 Can signal processing and machine learning improve forecasts of **5-day future realized
 variance** of the S&P 500 ETF (SPY) compared with established statistical and financial
