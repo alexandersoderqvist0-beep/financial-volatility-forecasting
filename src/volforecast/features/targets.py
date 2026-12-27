@@ -71,3 +71,32 @@ def annualized_vol(rv: pd.Series, horizon: int, annualization: int = 252) -> pd.
     Example: RV = 0.0005 over 5 days -> sqrt(252/5 * 0.0005) = 0.159 = 15.9 %.
     """
     return np.sqrt(annualization / horizon * rv)
+
+
+def log_target(rv: pd.Series) -> pd.Series:
+    """Log of the target:  z[t] = ln RV[t].
+
+    HAR, Ridge and XGBoost are trained on z instead of RV (plan section 3.3,
+    CLAUDE.md rule 7). RV is strongly right-skewed (skewness 6.6 in the EDA)
+    while ln RV is almost symmetric (-0.08), so a squared-error fit on z is not
+    dominated by a few crisis weeks, and exp(z_hat) is automatically positive.
+
+    NaN stays NaN (the last 5 rows have no target). A zero or negative RV
+    raises an error, because ln 0 = -infinity would silently break a regression.
+    (RV = 0 needs five consecutive days with an exactly unchanged price, which
+    does not happen in practice, but it must never pass silently.)
+
+    Parameters
+    ----------
+    rv : pd.Series
+        Realized variance RV[t] (from `realized_variance`).
+
+    Returns
+    -------
+    pd.Series
+        ln RV[t] on the same index.
+    """
+    # NaN <= 0 is False, so missing values do not trigger the error.
+    if (rv <= 0).any():
+        raise ValueError("RV must be strictly positive to take its logarithm")
+    return np.log(rv)

@@ -9,13 +9,14 @@ would silently invalidate every result. The tests check:
 2. The last h rows have no target (their future is not in the data).
 3. RV[t] uses only FUTURE returns: changing r[t] or earlier never changes RV[t].
 4. The annualization formula.
+5. The log target: ln RV, NaN kept, error for non-positive values.
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from volforecast.features.targets import annualized_vol, realized_variance
+from volforecast.features.targets import annualized_vol, log_target, realized_variance
 
 # Seven made-up daily returns.
 RETURNS = pd.Series(
@@ -53,3 +54,16 @@ def test_annualized_vol() -> None:
     # sqrt(252 / 5 * 0.0005) = sqrt(0.0252) = 0.15875 (about 15.9 % per year)
     vol = annualized_vol(pd.Series([0.0005]), horizon=5)
     assert vol.iloc[0] == pytest.approx(np.sqrt(252 / 5 * 0.0005))
+
+
+def test_log_target_is_ln_and_keeps_nan() -> None:
+    rv = realized_variance(RETURNS, horizon=5)  # last 5 rows are NaN
+    z = log_target(rv)
+    assert z.iloc[0] == pytest.approx(np.log(0.0015))
+    assert z.iloc[2:].isna().all()  # missing targets stay missing
+
+
+@pytest.mark.parametrize("bad_value", [0.0, -0.001])
+def test_log_target_rejects_non_positive_values(bad_value: float) -> None:
+    with pytest.raises(ValueError, match="strictly positive"):
+        log_target(pd.Series([0.001, bad_value]))
