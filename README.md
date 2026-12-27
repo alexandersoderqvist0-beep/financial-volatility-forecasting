@@ -1,8 +1,10 @@
 # Financial Volatility Forecasting
 
-> **Status:** work in progress. Phase 1 (data and exploratory analysis) is complete; Phase 2
-> (evaluation framework) is next. The exploratory analysis of the development period 2010–2019,
-> with figures, is in [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb).
+> **Status:** work in progress. Phase 1 (data and exploratory analysis) and Phase 2 (evaluation
+> framework) are complete; Phase 3 (benchmark models) is next. A plain-language account of the
+> work so far is in [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md). The exploratory
+> analysis of the development period 2010–2019, with figures, is in
+> [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb).
 
 Can signal processing and machine learning improve forecasts of **5-day future realized
 variance** of the S&P 500 ETF (SPY) compared with established statistical and financial

@@ -31,9 +31,16 @@ reviewer**, not a code generator.
 
 ## Current status
 
-- Phase: **2 — Framework** (not started). Phase 1 gate passed 2026-12-25 (tag `phase-1-done`).
-- Already done ahead of plan: `features/targets.py` (RV and annualized vol) with test 10.1,
-  moved to phase 1 for the EDA (see `docs/DECISIONS.md`). Do not re-implement it in phase 2.
+- Phase: **3 — Benchmarks** (not started). Phase 2 gate passed 2026-12-27 (tag `phase-2-done`);
+  phase 1 gate passed 2026-12-25 (tag `phase-1-done`).
+- Framework to build on (do not re-implement): `features/targets.py` (`realized_variance`,
+  `log_target`, `annualized_vol`); `models/base.py` (`ForecastModel`, `TARGET_COLUMN`);
+  `evaluation/walk_forward.py` (`run_walk_forward`, `inner_validation_split`; test period only
+  with `allow_test_period=True`); `evaluation/metrics.py` (`qlike_loss`, `squared_error`,
+  `evaluate`, `mincer_zarnowitz`). New features go into the `FEATURES` registry in
+  `tests/test_truncation.py`.
+- Open question for phase 3 planning: move the bias correction exp(z + s²/2) and test 10.7 from
+  phase 4 to phase 3 (log-HAR and HAR+VIX need it).
 - Data pipeline: `scripts/download_data.py` (frozen raw data, `--force` to replace) →
   `scripts/preprocess_data.py` → `data/processed/daily.parquet`.
 - Update this line when a phase gate in `docs/PROJECT_PLAN.md` §12 is passed, and add that
