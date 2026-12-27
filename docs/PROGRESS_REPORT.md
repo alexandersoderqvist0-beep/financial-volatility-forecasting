@@ -30,6 +30,24 @@ reported study, not a model that "wins".
 - **Development and test period**: 2010–2019 is used for all development work; 2020 onwards
   is kept untouched for one single final evaluation.
 - **CI (continuous integration)**: all tests run automatically on GitHub on every code change.
+- **Loss function**: a rule that turns a forecast and the actual outcome into a number measuring
+  how wrong the forecast was; lower is better.
+- **QLIKE**: the project's main loss function for variance forecasts,
+  $L = y/\hat y - \ln(y/\hat y) - 1$ with outcome $y$ and forecast $\hat y$. It is zero for a
+  perfect forecast, judges relative rather than absolute errors, and penalizes under-forecasting
+  risk more than over-forecasting it.
+- **Walk-forward evaluation**: testing a model the way it would have been used in real time:
+  standing on each past day, training only on data available then, forecasting, and comparing
+  with what happened next.
+- **Purge**: removing the most recent training rows whose outcomes were not yet known at the
+  forecast date (a 5-day outcome is only known five days later).
+- **Burn-in**: the first 63 trading days, used only to start up rolling calculations and filters,
+  never for training.
+- **Truncation test**: an automated check that a feature computed on data cut off at day $t$ has
+  the same value at $t$ as when computed on the full series; any difference reveals use of
+  future data.
+- **Inner validation**: the last year of each training window, held out to tune and calibrate a
+  model on data it was not fitted on.
 
 ## How the work is done
 
@@ -105,3 +123,64 @@ the tag `phase-1-done`.
 **Next: Phase 2 — Framework.** The evaluation framework: the forecast loss functions, the
 walk-forward scheme in which models are retrained over time without access to future data, and
 the truncation test that automatically detects leakage.
+
+---
+
+## Phase 2 — Evaluation framework (completed 2026-12-27)
+
+Phase 2 built no forecasting model and produced no results. It built the rules and tools that
+every model in the study is trained and judged with. This is what makes a forecasting study
+trustworthy: the most common error in financial forecasting is not a weak model but a flawed
+evaluation, in which the model quietly sees the future or is scored with a measure that rewards
+the wrong thing.
+
+### What was built
+
+**Loss functions** (`src/volforecast/evaluation/metrics.py`). The true variance can never be
+observed; only the noisy realized variance RV is available. Many common error measures then rank
+models incorrectly (Patton 2011). The project therefore uses two measures that are proven to
+rank correctly with a noisy outcome: QLIKE, which judges relative errors and penalizes
+under-estimating risk more than over-estimating it, and the mean squared error (MSE), which is
+dominated by turbulent periods. Errors in annualized volatility (RMSE, MAE) are reported only
+for readability. The functions return the loss for every day, because the statistical tests in
+phase 6 compare two models day by day.
+
+**Truncation test** (`tests/test_truncation.py`). An automated check that no feature uses future
+data: each feature is computed on data cut off at day $t$ and compared with its value at $t$ on
+the full series. The test checks itself: a feature known to be clean must pass, and three
+features known to leak (the forward-looking target, a centred moving window, and a
+standardization with full-sample statistics) must be caught. All are.
+
+**Model interface** (`src/volforecast/models/base.py`). A common contract for all models, from
+the naive constant to XGBoost: `fit` estimates the parameters on training data, `predict` makes
+one forecast. When forecasting day $t$, a model receives all data up to and including day $t$ and
+nothing after it, and never the outcome column, so it physically cannot use the future.
+
+**Walk-forward engine** (`src/volforecast/evaluation/walk_forward.py`). The engine replays the
+past day by day: on each day of the evaluation period it asks the model for a forecast, using
+only the information available then. Models are retrained every 21 trading days on a growing
+window of past data, from which the most recent rows whose outcomes were still unknown are
+removed (the purge). The final test period (2020 onwards) is locked: the engine refuses to touch
+it unless explicitly told to, which will happen only once, after the hypotheses and models have
+been preregistered. Even the outcomes of the last validation forecasts are kept inside 2019, so
+validation ends on 2019-12-23.
+
+### How it was verified
+
+The engine was tested with a "spy" model that records exactly what it is shown. The tests
+confirm the purge, the start-up period, the retraining schedule, and that a model never sees a
+date after 2019. The strongest test replaces all data after 2019 with absurd values: the
+validation results stay identical, proving that nothing from the test period leaks in. Finally,
+three typical leakage bugs were deliberately inserted into the engine one at a time; the tests
+caught each of them. The repository now has 70 automated tests, all passing.
+
+### Conclusion
+
+Every model in the coming phases will be trained and judged in exactly the same way, under the
+same information constraints and with measures suited to a noisy outcome. If one model later
+beats another, it will be because of the model and not because of an unfair advantage in the
+evaluation. The phase gate is marked in git with the tag `phase-2-done`.
+
+**Next: Phase 3 — Benchmarks.** The first real models and results: a naive constant, historical
+volatility, EWMA, GARCH(1,1), raw and calibrated VIX, log-HAR and HAR with VIX, all run through
+the walk-forward engine on the validation period 2015–2019.
