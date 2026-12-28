@@ -60,12 +60,29 @@ def test_fresh_instances_every_call() -> None:
     assert all(a is not b for a, b in zip(first, second, strict=True))
 
 
+def simulate_garch_returns(n: int, rng: np.random.Generator) -> np.ndarray:
+    """Daily returns with volatility clustering: r[t] = sigma[t] * z[t] and
+    sigma2[t+1] = omega + alpha * r[t]**2 + beta * sigma2[t] (SPY-like parameters).
+
+    GARCH needs data with clustering to be estimated reliably. With constant
+    variance the true alpha is 0, on the edge of the allowed region, where the
+    likelihood is almost flat and the optimizer's result can differ between
+    machines (this made the test fail once on CI, PR #19).
+    """
+    omega, alpha, beta = 2e-6, 0.08, 0.90  # long-run variance 1e-4 (1 % per day)
+    r = np.empty(n)
+    sigma2 = omega / (1 - alpha - beta)
+    for t in range(n):
+        r[t] = np.sqrt(sigma2) * rng.standard_normal()
+        sigma2 = omega + alpha * r[t] ** 2 + beta * sigma2
+    return r
+
+
 def synthetic_features() -> pd.DataFrame:
     rng = np.random.default_rng(CFG["seed"])
     idx = pd.bdate_range("2010-01-04", "2021-12-31", name="Date")
-    daily = pd.DataFrame(
-        {"SPY_Close": 100 * np.exp(np.cumsum(rng.normal(0.0, 0.01, size=len(idx))))}, index=idx
-    )
+    returns = simulate_garch_returns(len(idx), rng)
+    daily = pd.DataFrame({"SPY_Close": 100 * np.exp(np.cumsum(returns))}, index=idx)
     daily["SPY_ret"] = log_returns(daily["SPY_Close"])
     daily["VIX_Close"] = 20 * np.exp(np.cumsum(rng.normal(0.0, 0.02, size=len(idx))))
     return build_feature_table(daily, CFG)
