@@ -5,6 +5,7 @@ Format: date · decision · reason · plan section affected.
 
 | Date | Decision | Reason | Section |
 | --- | --- | --- | --- |
+| 2026-12-28 | New module `models/registry.py` (`benchmark_suite(cfg)`) lists the nine benchmark models with config settings; `metrics_table` adds a descriptive column `mean_ratio` = mean(forecast)/mean(actual), not used for ranking | Validation and the final test run use the same models and settings by construction; the ratio shows systematic over/under-forecasting directly | §8.3, §9.1, §11 |
 | 2026-12-28 | Level HAR (secondary variant) implemented in phase 3; its forecast is floored at the smallest RV in the training window, and the number of floored forecasts is counted and reported | A linear model on levels can forecast a negative variance, which the engine rejects; the floor keeps the variant comparable with log-HAR as §7.3 asks | §7.3 |
 | 2026-12-28 | Log-scale regressions (B5–B7): s² = mean of squared out-of-sample residuals on the 252 inner-validation rows (OLS fitted on the purged inner training rows); the final coefficients are then refitted on the whole purged training window | Mean of e² also captures a systematic out-of-sample level shift; refitting keeps the latest year of data in the coefficients | §3.3, §7.3 |
 | 2026-12-28 | New config key `features.har_epsilon_kappa: 0.01` for ε in ln(r² + ε) in log-HAR, separate from `features.kalman.epsilon_kappa` | Same definition and starting value as §6.2, but the κ sensitivity of HAR and Kalman is studied separately | §6.2, §7.3 |
