@@ -1,7 +1,7 @@
 # Financial Volatility Forecasting
 
-> **Status:** work in progress. Phases 1–2 (data, evaluation framework) are complete and
-> phase 3 (benchmark models) is nearly complete. All results below are from the **validation
+> **Status:** work in progress. Phases 1–3 (data, evaluation framework, benchmark models) are
+> complete; phase 4 (machine learning) is next. All results below are from the **validation
 > period 2015–2019**. The final test period (2020 onwards) has not been touched and will be
 > evaluated once, after the hypotheses are preregistered. A plain-language account of the work
 > is in [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md).

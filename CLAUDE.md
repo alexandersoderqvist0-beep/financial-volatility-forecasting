@@ -31,14 +31,26 @@ reviewer**, not a code generator.
 
 ## Current status
 
-- Phase: **3 — Benchmarks** (not started). Phase 2 gate passed 2026-12-27 (tag `phase-2-done`);
-  phase 1 gate passed 2026-12-25 (tag `phase-1-done`).
+- Phase: **4 — ML** (not started). Phase 3 gate passed 2026-12-28 (tag `phase-3-done`);
+  phase 2 gate passed 2026-12-27 (`phase-2-done`); phase 1 gate 2026-12-25 (`phase-1-done`).
 - Framework to build on (do not re-implement): `features/targets.py` (`realized_variance`,
   `log_target`, `annualized_vol`); `models/base.py` (`ForecastModel`, `TARGET_COLUMN`);
   `evaluation/walk_forward.py` (`run_walk_forward`, `inner_validation_split`; test period only
   with `allow_test_period=True`); `evaluation/metrics.py` (`qlike_loss`, `squared_error`,
-  `evaluate`, `mincer_zarnowitz`). New features go into the `FEATURES` registry in
-  `tests/test_truncation.py`.
+  `evaluate`, `mincer_zarnowitz`, `metrics_table`). New features go into the `FEATURES`
+  registry in `tests/test_truncation.py`.
+- Phase 3 modules to build on: `features/realized.py` (`rolling_realized_variance`),
+  `features/ewma.py` (`ewma_variance`), `features/market.py` (`vix_variance`),
+  `features/build.py` (`build_feature_table`: spy_ret, rv_1d, rv_5d, rv_22d, ewma_var, vix_var);
+  `models/benchmarks.py` (B0, B1, B2, B4), `models/garch.py` (B3), `models/har.py`
+  (`LogLinearRegression` with the inner-validation bias correction, reusable for Ridge/XGBoost;
+  B5, B6, B7, `LevelHAR`); `models/registry.py` (`benchmark_suite`);
+  `scripts/run_experiments.py` (validation run → `results/`).
+- Validation results (bar for phase 4–5): best QLIKE B7 HAR+VIX 0.430
+  (`results/metrics/validation_benchmarks.csv`, `notebooks/02_benchmarks.ipynb`).
+- Open questions carried forward: (1) VIX 16:15 vs ETF 16:00 close: robustness check with VIX
+  lagged one day, name it in the preregistration; (2) 2017 as a regime (§9.4); (3) noisy daily
+  HAR component (Kalman, phase 5); (4) significance only via Diebold–Mariano (phase 6).
 - Phase 3 decisions (2026-12-28, see `docs/DECISIONS.md`): bias correction and test 10.7 moved
   into phase 3 (lognormal variant only); EWMA starts at row 63; GARCH estimated with `arch`,
   own filter and 5-step formula.
