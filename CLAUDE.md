@@ -39,10 +39,12 @@ reviewer**, not a code generator.
   with `allow_test_period=True`); `evaluation/metrics.py` (`qlike_loss`, `squared_error`,
   `evaluate`, `mincer_zarnowitz`). New features go into the `FEATURES` registry in
   `tests/test_truncation.py`.
-- Open question for phase 3 planning: move the bias correction exp(z + s²/2) and test 10.7 from
-  phase 4 to phase 3 (log-HAR and HAR+VIX need it).
+- Phase 3 decisions (2026-12-28, see `docs/DECISIONS.md`): bias correction and test 10.7 moved
+  into phase 3 (lognormal variant only); EWMA starts at row 63; GARCH estimated with `arch`,
+  own filter and 5-step formula.
 - Data pipeline: `scripts/download_data.py` (frozen raw data, `--force` to replace) →
-  `scripts/preprocess_data.py` → `data/processed/daily.parquet`.
+  `scripts/preprocess_data.py` → `data/processed/daily.parquet` →
+  `scripts/build_features.py` → `data/processed/features.parquet`.
 - Update this line when a phase gate in `docs/PROJECT_PLAN.md` §12 is passed, and add that
   phase's section to `docs/PROGRESS_REPORT.md` (plain-language report for outside readers).
 
