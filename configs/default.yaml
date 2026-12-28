@@ -36,6 +36,7 @@ walk_forward:
 
 features:
   har_windows: [1, 5, 22]
+  har_epsilon_kappa: 0.01     # log-HAR daily part ln(r^2 + eps), eps = kappa * median(r^2) in training window
   long_window: 63
   ewma_lambda: 0.94
   kalman:
