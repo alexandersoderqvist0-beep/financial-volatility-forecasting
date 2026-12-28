@@ -58,6 +58,8 @@ import pandas as pd
 import pytest
 
 from volforecast.data.preprocessing import log_returns
+from volforecast.features.market import vix_variance
+from volforecast.features.realized import rolling_realized_variance
 from volforecast.features.targets import realized_variance
 from volforecast.utils.config import load_config
 
@@ -77,7 +79,8 @@ def make_daily(n: int = N_DAYS) -> pd.DataFrame:
     """Synthetic daily table with the same column names as daily.parquet.
 
     SPY's price is a random walk: daily log returns are drawn from N(0, 0.01^2)
-    and C[t] = 100 * exp(r[1] + ... + r[t]). Columns are added here when new
+    and C[t] = 100 * exp(r[1] + ... + r[t]). VIX is a random walk on the log
+    scale around 20 (always positive). Columns are added here when new
     features need them.
     """
     rng = np.random.default_rng(SEED)
@@ -85,6 +88,7 @@ def make_daily(n: int = N_DAYS) -> pd.DataFrame:
     index = pd.bdate_range("2010-01-04", periods=n, name="Date")
     df = pd.DataFrame({"SPY_Close": 100 * np.exp(np.cumsum(r))}, index=index)
     df["SPY_ret"] = log_returns(df["SPY_Close"])
+    df["VIX_Close"] = 20 * np.exp(np.cumsum(rng.normal(0.0, 0.05, size=n)))
     return df
 
 
@@ -128,6 +132,12 @@ def truncation_mismatches(feature, df: pd.DataFrame, positions: list[int]) -> li
 
 FEATURES = {
     "SPY log return": lambda df: log_returns(df["SPY_Close"]),
+    # HAR components (features/realized.py): mean of r^2 over the last 1, 5, 22 days.
+    "rv_1d": lambda df: rolling_realized_variance(df["SPY_ret"], 1),
+    "rv_5d": lambda df: rolling_realized_variance(df["SPY_ret"], 5),
+    "rv_22d": lambda df: rolling_realized_variance(df["SPY_ret"], 22),
+    # VIX as a 5-day variance (features/market.py).
+    "vix_var": lambda df: vix_variance(df["VIX_Close"], horizon=5),
 }
 
 
