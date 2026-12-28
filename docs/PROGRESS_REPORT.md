@@ -48,6 +48,22 @@ reported study, not a model that "wins".
   future data.
 - **Inner validation**: the last year of each training window, held out to tune and calibrate a
   model on data it was not fitted on.
+- **Benchmark**: an established, simpler model that a new method must beat to be worth its
+  complexity.
+- **GARCH(1,1)**: the standard econometric volatility model; tomorrow's variance is a weighted
+  mix of a long-run level, today's squared return and today's variance, so it reverts to the
+  long-run level after a shock.
+- **HAR (heterogeneous autoregressive) model**: a regression of future variance on past variance
+  measured over a day, a week and a month, reflecting traders with different horizons.
+- **Variance risk premium**: the amount by which VIX (the market's expected volatility) is on
+  average above the volatility that later occurs; investors pay it for protection.
+- **Bias correction**: a model fitted on the logarithm of variance forecasts too low when
+  transformed back with the exponential; multiplying by $\exp(s^2/2)$, with $s^2$ the spread of
+  the out-of-sample errors, corrects this.
+- **Mincer–Zarnowitz regression**: a regression of outcomes on forecasts; a well-calibrated
+  forecast has slope 1. A slope below 1 means the forecasts swing more than the outcomes.
+- **Regime**: a period with a distinct market character, for example the record-calm year 2017
+  or the turbulent 2018.
 
 ## How the work is done
 
@@ -184,3 +200,92 @@ evaluation. The phase gate is marked in git with the tag `phase-2-done`.
 **Next: Phase 3 — Benchmarks.** The first real models and results: a naive constant, historical
 volatility, EWMA, GARCH(1,1), raw and calibrated VIX, log-HAR and HAR with VIX, all run through
 the walk-forward engine on the validation period 2015–2019.
+
+---
+
+## Phase 3 — Benchmarks (completed 2026-12-28)
+
+Phase 3 built the established forecasting models that every new method in the study is compared
+with, and produced the study's first results. They are results on the validation period
+2015–2019 only; the final test period (2020 onwards) remains untouched.
+
+### What was built
+
+**Inputs** (`src/volforecast/features/`). The average squared daily return over the last day,
+week (5 days) and month (22 days); an EWMA variance, in which recent days weigh more and the
+weight halves about every 11 days; and VIX converted to a 5-day variance. Each passed the
+truncation test, so none uses future data.
+
+**Eight benchmark models** (`src/volforecast/models/`):
+
+| Code | Model | Idea |
+|---|---|---|
+| B0 | Naive constant | The average of the past; no forecasting skill by design |
+| B1 | Historical volatility | The last month's average |
+| B2 | EWMA | A weighted average favouring recent days |
+| B3 | GARCH(1,1) | Reacts to shocks, then reverts to a long-run level |
+| B4 | Raw VIX | The market's own forecast from option prices |
+| B5 | Calibrated VIX | VIX rescaled by regression to remove its systematic premium |
+| B6 | log-HAR | Regression on day, week and month volatility |
+| B7 | HAR+VIX | log-HAR plus VIX |
+
+plus a secondary variant, HAR on the variance itself (level HAR). The three regression models
+work on the logarithm of variance and use a bias correction estimated on held-out data, so
+that their forecasts are right on average.
+
+### How it was verified
+
+Each model was checked against hand calculations and, where possible, against an independent
+implementation: our GARCH filter and five-day forecast match the `arch` package to eight
+digits, and the bias correction gives the right average on simulated data. Typical mistakes (a
+forecast shifted by one day, a missing rescaling, a missing correction, errors estimated on the
+training data itself) were deliberately inserted one at a time and caught by the tests. Before
+looking at the results, expectations were written down; the two that were not met were
+investigated rather than adjusted. Finally, forecasts and outcomes were recomputed by hand from
+the raw closing prices on four dates and matched exactly. The repository has 160 automated
+tests.
+
+### Results on the validation period
+
+| Model | QLIKE (lower is better) | Mean forecast / mean outcome |
+|---|---|---|
+| B7 HAR+VIX | **0.430** | 0.93 |
+| B5 VIX calibrated | 0.438 | 0.92 |
+| B4 VIX raw | 0.547 | 1.37 |
+| B3 GARCH(1,1) | 0.558 | 1.08 |
+| Level HAR | 0.570 | 1.12 |
+| B6 log-HAR | 0.594 | 1.21 |
+| B2 EWMA | 0.666 | 1.01 |
+| B0 naive constant | 0.770 | 1.30 |
+| B1 historical volatility | 0.783 | 1.01 |
+
+The main findings:
+
+- **VIX carries information.** The two models using VIX lead on both loss functions. Adding VIX
+  to log-HAR lowers QLIKE from 0.594 to 0.430, and the gain is spread over the whole period
+  rather than coming from one episode. This is a first, descriptive indication for hypothesis
+  H2; it is tested formally in phase 6.
+- **Raw VIX has the right shape but the wrong level.** It moves with realized volatility but is
+  37 % too high on average, the variance risk premium. A simple calibration removes it.
+- **log-HAR is weaker than expected.** Its daily component, a single squared return, is so noisy
+  that the regression almost ignores it, and its forecasts swing more than the outcomes.
+- **The regime matters.** Every model that reverts to a long-run level over-forecast the
+  record-calm year 2017 by a factor of two or more; the models without a long-run level did
+  not. Two models (historical volatility on QLIKE, and log-HAR) ranked lower than expected;
+  both were traced to such regime effects and to the asymmetry of QLIKE, not to errors.
+
+The results, with figures, are in `notebooks/02_benchmarks.ipynb`; the repository README now
+presents the project and these results.
+
+### Conclusion
+
+The benchmarks are in place, verified and documented, and the repository can be shown. The bar
+for the machine-learning and signal-processing models is set: they must beat HAR+VIX, a model
+that already uses the market's own forecast, not only log-HAR. Four questions are carried
+forward: the 15-minute timing difference between VIX and the ETF closes (to be checked with VIX
+lagged one day), 2017 as a separate regime, the noisy daily HAR component (which the Kalman
+filter of phase 5 targets), and the statistical significance of all differences (phase 6). The
+phase gate is marked in git with the tag `phase-3-done`.
+
+**Next: Phase 4 — Machine learning.** Ridge regression and gradient-boosted trees (XGBoost) on
+a wider set of inputs, with hyperparameters tuned on the development period and then frozen.
