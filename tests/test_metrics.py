@@ -21,6 +21,7 @@ from scipy.optimize import minimize_scalar
 
 from volforecast.evaluation.metrics import (
     evaluate,
+    metrics_table,
     mincer_zarnowitz,
     qlike_loss,
     squared_error,
@@ -128,3 +129,39 @@ def test_misaligned_dates_raise() -> None:
     y_hat = pd.Series([0.001, 0.002], index=DATES[1:3])
     with pytest.raises(ValueError, match="same index"):
         evaluate(y, y_hat, horizon=5)
+
+
+# ---------------------------------------------------------------------------
+# metrics_table: one row per model
+# ---------------------------------------------------------------------------
+
+
+def stacked_forecasts() -> pd.DataFrame:
+    """Two models' walk-forward output stacked, as run_experiments builds it."""
+    rng = np.random.default_rng(0)
+    idx = pd.bdate_range("2015-01-05", periods=100, name="origin")
+    actual = pd.Series(np.exp(rng.normal(-7.5, 0.5, size=100)), index=idx)
+    good = pd.DataFrame({"forecast": actual * 1.1, "actual": actual, "model": "good"})
+    bad = pd.DataFrame({"forecast": actual.mean(), "actual": actual, "model": "bad"})
+    return pd.concat([bad, good])
+
+
+def test_metrics_table_matches_per_model_functions() -> None:
+    forecasts = stacked_forecasts()
+    table = metrics_table(forecasts, horizon=5)
+    for name in ["good", "bad"]:
+        block = forecasts[forecasts["model"] == name]
+        expected = evaluate(block["actual"], block["forecast"], horizon=5)
+        mz = mincer_zarnowitz(block["actual"], block["forecast"])
+        for key, value in expected.items():
+            assert table.loc[name, key] == pytest.approx(value)
+        assert table.loc[name, "mz_b"] == pytest.approx(mz["b"])
+
+
+def test_metrics_table_sorted_by_qlike_and_ratio() -> None:
+    table = metrics_table(stacked_forecasts(), horizon=5)
+    assert list(table.index) == ["good", "bad"]  # good has the lower QLIKE
+    # good forecasts 1.1 * actual every day: mean(forecast) / mean(actual) = 1.1
+    assert table.loc["good", "mean_ratio"] == pytest.approx(1.1)
+    # bad forecasts the sample mean every day: ratio exactly 1, yet a worse QLIKE
+    assert table.loc["bad", "mean_ratio"] == pytest.approx(1.0)

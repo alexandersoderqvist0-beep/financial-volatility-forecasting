@@ -152,3 +152,42 @@ def mincer_zarnowitz(y: pd.Series, y_hat: pd.Series) -> dict:
     # R^2 = 1 - (residual sum of squares) / (total sum of squares around the mean).
     r2 = 1 - (residuals**2).sum() / ((y - y.mean()) ** 2).sum()
     return {"a": float(a), "b": float(b), "r2": float(r2)}
+
+
+def metrics_table(forecasts: pd.DataFrame, horizon: int, annualization: int = 252) -> pd.DataFrame:
+    """One row of evaluation measures per model, sorted by QLIKE (best first).
+
+    Parameters
+    ----------
+    forecasts : pd.DataFrame
+        The walk-forward output of one or more models stacked on top of each
+        other: columns model, forecast, actual (as returned by run_walk_forward).
+    horizon, annualization : int
+        Passed on to `evaluate` (5 and 252).
+
+    Returns
+    -------
+    pd.DataFrame
+        Indexed by model name. Columns:
+        - n, qlike, mse, rmse_vol, mae_vol   from `evaluate`
+        - mz_a, mz_b, mz_r2                  from `mincer_zarnowitz`
+        - mean_ratio = mean(forecast) / mean(actual): descriptive only, not used
+          to rank models. Above 1 = the model over-forecasts on average, below
+          1 = it under-forecasts (docs/DECISIONS.md, 2026-12-28).
+    """
+    rows = {}
+    # groupby("model") splits the stacked table into one block per model.
+    for name, block in forecasts.groupby("model", sort=False):
+        y, y_hat = block["actual"], block["forecast"]
+        mz = mincer_zarnowitz(y, y_hat)
+        rows[name] = {
+            **evaluate(y, y_hat, horizon, annualization),  # ** unpacks the dict's keys
+            "mz_a": mz["a"],
+            "mz_b": mz["b"],
+            "mz_r2": mz["r2"],
+            "mean_ratio": y_hat.mean() / y.mean(),
+        }
+    # orient="index": each dict key (model name) becomes one row.
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table.index.name = "model"
+    return table.sort_values("qlike")
