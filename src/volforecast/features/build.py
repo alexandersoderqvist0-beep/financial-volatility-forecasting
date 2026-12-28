@@ -14,11 +14,12 @@ Columns (phase 3: only what the benchmarks B0-B7 need)
     rv_1d     r[t]**2                               (log-HAR, daily part)
     rv_5d     mean of r**2 over the last 5 days     (log-HAR, weekly part)
     rv_22d    mean of r**2 over the last 22 days    (log-HAR, monthly part; B1)
+    ewma_var  EWMA variance, lambda = 0.94          (B2 = 5 * ewma_var; phase 4 feature)
     vix_var   (VIX[t]/100)**2 * 5/252               (B4, B5, B7)
 
 The rv windows come from features.har_windows in the config. Each column is
-computed by a small causal function (features/realized.py, features/market.py)
-that is registered in the truncation test.
+computed by a small causal function (features/realized.py, features/ewma.py,
+features/market.py) that is registered in the truncation test.
 
 Why the table covers ALL dates, also 2020 onwards
 -------------------------------------------------
@@ -34,6 +35,7 @@ engine computes it itself after cutting the data.
 
 import pandas as pd
 
+from volforecast.features.ewma import ewma_variance
 from volforecast.features.market import vix_variance
 from volforecast.features.realized import rolling_realized_variance
 
@@ -47,14 +49,14 @@ def build_feature_table(daily: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         The processed table (daily.parquet): needs the columns SPY_ret and
         VIX_Close, indexed by trading day.
     cfg : dict
-        The loaded config (uses features.har_windows, target.horizon and
-        target.annualization).
+        The loaded config (uses features.har_windows, features.ewma_lambda,
+        split.burn_in_days, target.horizon and target.annualization).
 
     Returns
     -------
     pd.DataFrame
         Same index as `daily`; columns spy_ret, rv_<w>d for every HAR window w,
-        and vix_var. Early rows are NaN where a window is not yet full; they lie
+        ewma_var and vix_var. Early rows are NaN where a window is not yet full; they lie
         inside the 63-day burn-in and are never used for training.
     """
     returns = daily["SPY_ret"]
@@ -65,6 +67,13 @@ def build_feature_table(daily: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     # One column per HAR window, named after its length: rv_1d, rv_5d, rv_22d.
     for window in cfg["features"]["har_windows"]:
         features[f"rv_{window}d"] = rolling_realized_variance(returns, window)
+
+    # EWMA starts at the first row after the burn-in (row 63); NaN before it.
+    features["ewma_var"] = ewma_variance(
+        returns,
+        lam=cfg["features"]["ewma_lambda"],
+        start=cfg["split"]["burn_in_days"],
+    )
 
     features["vix_var"] = vix_variance(
         daily["VIX_Close"],

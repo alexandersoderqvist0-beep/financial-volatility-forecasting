@@ -27,7 +27,8 @@ How it is done here
 - Synthetic data (a seeded random walk with the same column names as
   daily.parquet), so the test runs in CI without downloaded data.
 - About 30 random positions t (seed from the config) plus edge cases: the first
-  rows, the rows where 22-day windows are just becoming full, and the last row.
+  rows, the rows where 22-day windows are just becoming full, the EWMA start
+  (rows 62-64, around the 63-day burn-in), and the last row.
 - Values are compared with relative tolerance 1e-10, and NaN equals NaN.
   The tolerance is needed because pandas updates rolling sums incrementally
   (add the new value, subtract the old one), so the last decimal can depend on
@@ -58,6 +59,7 @@ import pandas as pd
 import pytest
 
 from volforecast.data.preprocessing import log_returns
+from volforecast.features.ewma import ewma_variance
 from volforecast.features.market import vix_variance
 from volforecast.features.realized import rolling_realized_variance
 from volforecast.features.targets import realized_variance
@@ -94,7 +96,7 @@ def make_daily(n: int = N_DAYS) -> pd.DataFrame:
 
 def positions_to_test(n: int) -> list[int]:
     """The row positions t to test: fixed edge cases plus random positions."""
-    edge_cases = [0, 1, 2, 5, 21, 22, 23, n - 1]
+    edge_cases = [0, 1, 2, 5, 21, 22, 23, 62, 63, 64, n - 1]
     rng = np.random.default_rng(SEED + 1)  # a different stream than the data
     random = rng.choice(n, size=N_RANDOM_POSITIONS, replace=False).tolist()
     return sorted(set(edge_cases + random))
@@ -136,6 +138,8 @@ FEATURES = {
     "rv_1d": lambda df: rolling_realized_variance(df["SPY_ret"], 1),
     "rv_5d": lambda df: rolling_realized_variance(df["SPY_ret"], 5),
     "rv_22d": lambda df: rolling_realized_variance(df["SPY_ret"], 22),
+    # EWMA variance (features/ewma.py), starting after the 63-day burn-in.
+    "ewma_var": lambda df: ewma_variance(df["SPY_ret"], lam=0.94, start=63),
     # VIX as a 5-day variance (features/market.py).
     "vix_var": lambda df: vix_variance(df["VIX_Close"], horizon=5),
 }

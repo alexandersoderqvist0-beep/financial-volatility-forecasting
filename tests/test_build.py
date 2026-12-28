@@ -16,6 +16,7 @@ import pytest
 
 from volforecast.data.preprocessing import log_returns
 from volforecast.features.build import build_feature_table
+from volforecast.features.ewma import ewma_variance
 from volforecast.features.market import vix_variance
 from volforecast.features.realized import rolling_realized_variance
 from volforecast.models.base import TARGET_COLUMN
@@ -38,7 +39,7 @@ def daily() -> pd.DataFrame:
 
 def test_columns_and_index(daily: pd.DataFrame) -> None:
     features = build_feature_table(daily, CFG)
-    assert list(features.columns) == ["spy_ret", "rv_1d", "rv_5d", "rv_22d", "vix_var"]
+    assert list(features.columns) == ["spy_ret", "rv_1d", "rv_5d", "rv_22d", "ewma_var", "vix_var"]
     assert features.index.equals(daily.index)
 
 
@@ -55,6 +56,9 @@ def test_columns_match_their_functions(daily: pd.DataFrame) -> None:
         check_names=False,
     )
     pd.testing.assert_series_equal(
+        features["ewma_var"], ewma_variance(daily["SPY_ret"], 0.94, 63), check_names=False
+    )
+    pd.testing.assert_series_equal(
         features["vix_var"], vix_variance(daily["VIX_Close"], 5), check_names=False
     )
 
@@ -63,6 +67,8 @@ def test_no_missing_values_after_burn_in(daily: pd.DataFrame) -> None:
     features = build_feature_table(daily, CFG)
     burn_in = CFG["split"]["burn_in_days"]  # 63
     assert features.iloc[burn_in:].notna().all().all()
+    # EWMA starts exactly at the burn-in row.
+    assert features["ewma_var"].iloc[:burn_in].isna().all()
     # The longest window (22 days) plus the NaN first return: first full row is 22.
     assert features["rv_22d"].iloc[:22].isna().all()
     assert features["rv_22d"].notna().iloc[22]
