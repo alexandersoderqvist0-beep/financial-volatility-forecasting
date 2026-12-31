@@ -151,6 +151,12 @@ docs/                  project plan, decision log, progress report
 - The validation period is five years and contains few crises; the 2020 test period will be a
   very different regime.
 
+## How this project was built
+
+I designed the study and made every methodological decision; each one is logged with its
+reason in [`docs/DECISIONS.md`](docs/DECISIONS.md). The code was written with Claude Code (an AI
+coding assistant) and reviewed line by line by me in a pull request before merging.
+
 ## License
 
-To be decided.
+[MIT](LICENSE) © 2026 Alexander Söderqvist
